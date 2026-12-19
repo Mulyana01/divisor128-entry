@@ -8,8 +8,10 @@ given N (1..128) and N integers X (2..4611686018427387903, below 2^62),
 print sigma(X), the sum of all positive divisors of X, one per line.
 
 `main.py` (Python 3.13, standard library only) reads the case from the
-single file in `/input/<id>.in` and writes answers to `/output/<id>.out`,
-falling back to stdin/stdout when `/input` is absent.
+single file in `/input/<id>.in` and writes answers to `/output/<id>.out`
+(the directories can be overridden with `MAKEFUN_INPUT_DIR` /
+`MAKEFUN_OUTPUT_DIR`), falling back to stdin/stdout when no input file
+is present.
 
 ## How it works
 
@@ -17,16 +19,15 @@ falling back to stdin/stdout when `/input` is absent.
   to 997 are grouped into chunks whose product stays below 2^62, so one
   gcd tests a whole chunk.
 - Primality is decided by deterministic Miller-Rabin for < 2^64
-  (the seven-base set, with smaller proven sets below their bounds),
-  so strong pseudoprimes and Carmichael numbers are handled exactly.
+  (Sinclair's seven-base set), so strong pseudoprimes and Carmichael
+  numbers are handled exactly.
 - Perfect squares and cubes are split directly instead of going to rho.
-- Hard composite leftovers (large semiprimes) are factored four at a
-  time with a combined-modulus Pollard-Brent search: the walk runs
-  modulo the product of the four numbers, so one Python iteration
-  advances all four sequences at once (CRT), and a batched gcd against
-  the combined modulus reveals whichever component found a factor.
-  A component whose x^2 + 1 walk closes without a factor is retried
-  alone with the next constant.
+- Hard composite leftovers (large semiprimes) are factored with
+  Pollard's rho using Brent's cycle search: differences against
+  doubling-interval checkpoints are multiplied into one accumulator,
+  so a single gcd per batch of 128 steps reveals a factor. A batch
+  that overshoots is replayed step by step, and a walk that closes
+  without a factor is retried with the next polynomial constant.
 - Sigma is the multiplicative product over prime powers, computed in
   exact integer arithmetic (answers can exceed 2^64). Duplicate inputs
   are answered from a cache.
